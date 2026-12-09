@@ -25,3 +25,23 @@ document.addEventListener('click', (event) => {
     contact_method: 'WhatsApp'
   });
 });
+
+
+// Reproduce la mentoría en silencio únicamente mientras está visible.
+document.querySelectorAll('.mentor-video').forEach((video) => {
+  video.muted = true;
+  video.defaultMuted = true;
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+        video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    });
+  }, { threshold: [0, 0.5] });
+  observer.observe(video);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) video.pause();
+  });
+});
