@@ -12,14 +12,14 @@ module.exports = async (req, res) => {
  if(!b || typeof b!=='object' || JSON.stringify(b).length>5000) return reply(400,'Revisa los datos.');
  if(b.website) return reply(400,'No se pudo enviar el formulario.');
  const clean=(v,max)=>typeof v==='string' && v.trim().length<=max?v.trim():'';
- const name=clean(b.name,120),phone=clean(b.phone,30),occupation=clean(b.occupation,250),revenue=clean(b.revenue,80);
- if(name.split(/\s+/).length<2 || name.length<3 || !/^[+()\d\s-]{8,30}$/.test(phone) || phone.replace(/\D/g,'').length<8 || phone.replace(/\D/g,'').length>15 || occupation.length<2 || !ranges.includes(revenue) || b.consent!==true) return reply(400,'Completa nombre y apellido, teléfono, actividad y facturación; acepta el contacto.');
+ const name=clean(b.name,120),phone=clean(b.phone,30),email=clean(b.email,254),occupation=clean(b.occupation,250),revenue=clean(b.revenue,80);
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || /[\r\n]/.test(email) || name.split(/\s+/).length<2 || name.length<3 || !/^[+()\d\s-]{8,30}$/.test(phone) || phone.replace(/\D/g,'').length<8 || phone.replace(/\D/g,'').length>15 || occupation.length<2 || !ranges.includes(revenue) || b.consent!==true) return reply(400,'Completa nombre y apellido, correo electrónico, teléfono, actividad y facturación; acepta el contacto.');
  const key=process.env.RESEND_API_KEY;
  if(!key) return reply(503,'El formulario no está disponible en este momento. Inténtalo más tarde.');
- const text=['Nueva solicitud de Guía Rellenable 2027','Nombre y apellido: '+name,'Teléfono: '+phone,'Actividad: '+occupation,'Facturación mensual aproximada: '+revenue,'Consentimiento: aceptó el uso de sus datos para recibir contacto de Geraldine.'].join('\n');
+ const text=['Nueva solicitud de Guía Rellenable 2027','Nombre y apellido: '+name,'Correo electrónico: '+email,'Teléfono: '+phone,'Actividad: '+occupation,'Facturación mensual aproximada: '+revenue,'Consentimiento: aceptó el uso de sus datos para recibir contacto de Geraldine.'].join('\n');
  const fingerprint=createHash('sha256').update(text+'|'+new Date().toISOString().slice(0,10)).digest('hex');
  try{
-  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'guia-2027-'+fingerprint},body:JSON.stringify({from:'Geraldine Angarita <formularios@notificaciones.danielaarias.cl>',to:['geraldineangarita@agenciascroll.cl'],subject:'Nuevo contacto · Descarga de guía 2027',text}),signal:AbortSignal.timeout(12000)});
+  const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json','Idempotency-Key':'guia-2027-'+fingerprint},body:JSON.stringify({from:'Geraldine Angarita <formularios@notificaciones.danielaarias.cl>',to:['geraldineangarita@agenciascroll.cl'],reply_to:email,subject:'Nuevo contacto · Descarga de guía 2027',text}),signal:AbortSignal.timeout(12000)});
   const data=await response.json();
   if(!response.ok || !data.id){console.error('Lead email failed',response.status,data.name||'provider_error');return reply(502,'No pudimos enviar tus datos. Inténtalo nuevamente en unos minutos.');}
   return res.status(200).json({ok:true,download:'/guia-rellenable-2027.pdf'});
